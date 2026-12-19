@@ -30,3 +30,6 @@ video.mp4
 output.ts
 paced_output.ts
 modular_output.ts
+
+# FFmpeg dependencies
+third_party/ffmpeg/
