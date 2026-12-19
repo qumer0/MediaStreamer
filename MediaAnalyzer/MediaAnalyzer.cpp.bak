@@ -1,0 +1,96 @@
+#include<iostream>
+
+extern "C" {
+#include<libavutil/avutil.h>
+#include<libavformat/avformat.h>
+}
+
+
+
+
+
+
+
+
+int main() {
+
+
+	AVFormatContext* inputContext = nullptr;
+
+	const char* url = "C:\\Users\\omerdogan\\source\\repos\\MediaAnalyzer\\video.mp4";
+
+
+
+	int OpenResult = avformat_open_input(&inputContext, url,nullptr,nullptr);    // Burada kaynak da asýl akýþ açýlýyor, 
+	if (OpenResult == 0) {
+		std::cout << " Format open Basarili " << "\n";
+	}
+	else {
+		std::cout << "Format open Basarisiz \n ";
+		avformat_close_input(&inputContext);
+		return 1;
+	}
+
+
+	int StreamResult = avformat_find_stream_info(inputContext,nullptr);
+
+	if (StreamResult >= 0) {
+		std::cout << "Stream info Basarili " << "\n";
+	}
+	else {
+		std::cout << " Stream info Basarisiz \n ";
+		avformat_close_input(&inputContext);
+		return 1;
+	}
+
+
+
+
+	
+	int64_t bitrate = inputContext->bit_rate; // toplam bitrate bit/s int64_t
+	double dbitrate = static_cast<double>(bitrate) / 1000.0;
+	unsigned int nbstreams = inputContext->nb_streams; // Akýþ sayýsý unsigned int
+	char* urlfromcontext = inputContext->url; // Kaynak adresi char*
+
+	// Giriþ formatý const* AVInputFormat* bu da bir struct olduðu için içindekilere ayrýca eriþmek gerekiyor
+	const char* name = inputContext->iformat->name;
+	const char* LongName = inputContext->iformat->long_name;
+	const char* flags[] = {"AVFMT_NOFILE","AVFMT_NEEDNUMBER","AVFMT_EXPERIMENTAL","AVFMT_SHOW_IDS","AVFMT_NOTIMESTAMPS","AVFMT_GENERIC_INDEX","AVFMT_TS_DISCONT","AVFMT_NOBINSEARCH","AVFMT_NOGENSEARCH","AVFMT_NO_BYTE_SEEK","AVFMT_SEEK_TO_PTS"};
+
+
+	const char* Extentions = inputContext->iformat->extensions;
+
+
+
+
+
+
+	if (inputContext->duration == AV_NOPTS_VALUE) {
+		const char* duration = "Unknown";
+		std::cout << "Duration : " << duration << "\n";
+	}
+	else {
+		double duration = static_cast<double>(inputContext->duration) / static_cast<double>(AV_TIME_BASE); //  Kendi zaman türünü kullanýyor AV_TIME_BASE adý altýnda 1000000 a bölersek saniye cinsinden deðer bulunabilir  int64_t
+		std::cout << "Duration : " << duration << "\n";
+	}
+	std::cout << "Bit Rate kbps : " << dbitrate << "\n";
+	std::cout << "NB Streams :" << nbstreams << "\n"; 
+	std::cout << "URL :" << urlfromcontext << "\n";
+	std::cout << "I Format :" <<  "\n";
+	std::cout << "         " << "Name :" << name << "\n";
+	std::cout << "         " << "LongName :" << LongName << "\n";
+	std::cout << "         " << "Flag :" << inputContext->iformat->flags << "\n" ;
+	std::cout << "         " << "Extentions :" << Extentions << "\n";
+
+
+	std::cout << "Streams :" << inputContext->streams[0] << "\n";
+	std::cout << "Streams :" << inputContext->streams[1] << "\n";// Akýþ dizisi AVStream**
+
+	avformat_close_input(&inputContext);
+
+
+
+
+
+	return 0;
+}

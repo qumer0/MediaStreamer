@@ -1,0 +1,32 @@
+# Visual Studio local files
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+
+# Build directories
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+ipch/
+
+# Build artifacts
+*.obj
+*.pdb
+*.ilk
+*.pch
+*.tlog
+*.exe
+*.exp
+
+# Temporary files
+*.tmp
+*.log
+
+# Test media files
+video.mp4
+output.ts
+paced_output.ts
+modular_output.ts
