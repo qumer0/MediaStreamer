@@ -4,6 +4,20 @@ FFmpeg'in C API'lerini C++ ile kullanmayı öğrenmek için oluşturulmuş bir V
 
 Şu anki çalışma MP4 kaynağını MPEG-TS formatına yeniden kodlama yapmadan (remux) dönüştürüyor. Gerçek zamanlı pacing henüz eklenmedi.
 
+## Hızlı başlangıç — Yeni bilgisayarda
+
+**Proje ayarları GitHub'da bulunan `MediaAnalyzer/MediaAnalyzer.vcxproj` dosyasına kaydedilmiştir.** Repo klonlandığında FFmpeg include ve lib yolları, linker bağımlılıkları ve DLL'leri otomatik kopyalayan Post-Build Event hazır gelir. Normal kurulumda bunları Visual Studio'da yeniden tanımlaman, DLL'leri elle kopyalaman veya FFmpeg'i sistem PATH'ine eklemen gerekmez.
+
+1. Visual Studio C++ geliştirme araçları ve Git kurulu değilse kur (bkz. Bölüm 1).
+2. Repoyu klonla.
+3. Uyumlu FFmpeg x64 shared geliştirme paketini solution yanındaki `third_party/ffmpeg/` dizinine yerleştir.
+4. Test videosunu yerleştir ve giriş yolunun erişilebilir olduğunu kontrol et.
+5. `MediaAnalyzer.sln` dosyasını aç, x64 Debug seç, **Rebuild Solution** ile derle ve F5 ile çalıştır.
+
+FFmpeg bağımlılığını yerleştirmek, önceden kurulmuş bir C++ geliştirme ortamında normalde gereken tek FFmpeg yapılandırmasıdır. Test medyası GitHub'da olmadığı için ayrıca sağlanır. Eski derslerde mutlak video yolu kalmışsa veya yerel çalışma dizini farklıysa yalnızca giriş yolu/çalışma dizini kontrolü gerekebilir.
+
+**Bölüm 5'teki ayrıntılı Visual Studio ayarları normal kurulum adımı değildir. Yalnızca hazır ayarlar eksikse, bozulmuşsa veya sorun gidermen gerekiyorsa kullan.**
+
 ## 1. Gerekli kurulumlar
 
 - Windows x64 (Windows 10/11).
@@ -57,11 +71,27 @@ MediaStreamer/
 
 FFmpeg arşivinin kendi üst klasörünü iç içe bırakma. Örneğin `third_party\ffmpeg\include\libavformat\avformat.h` doğrudan erişilebilir olmalı.
 
-## 4. Visual Studio ayarları
+## 4. Test videosu ve çalıştırma
 
-`MediaAnalyzer.sln` dosyasını aç. Projeye sağ tıkla → **Properties**. Configuration: **All Configurations**, Platform: **x64**.
+`video.mp4` GitHub'a yüklenmediğinden uygun bir test videosunu ayrıca temin et ve solution ana dizinine yerleştir.
 
-Bu ayarların güncellenmiş `.vcxproj` dosyasında saklanması amaçlanmıştır. Yeni bilgisayarda önce mevcut değerleri kontrol et; doğruysa yeniden düzenleme.
+Eski ders dosyalarında bilgisayara özel `C:\Users\...` yolları olabilir. Çalıştırılan fonksiyondaki giriş yolunu kendi bilgisayarına göre değiştir. Taşınabilir kullanım için önerilen değer:
+
+```cpp
+const char* url = "video.mp4";
+```
+
+Göreceli yol çalışmıyorsa **Properties → Configuration Properties → Debugging → Working Directory** alanını `$(SolutionDir)` yap veya videoyu mevcut çalışma dizinine koy. Debugging ayarı bilgisayara özel `.vcxproj.user` dosyasında tutulabileceğinden bu ayarı yalnızca giriş yolu sorunu yaşarsan kontrol et. Göreceli çıktı yolları da çalışma dizinine bağlıdır.
+
+Visual Studio'da x64 Debug seç, **Rebuild Solution** yap ve F5 ile çalıştır. `main.cpp` içinde çalıştırmak istediğin ders fonksiyonunun çağrıldığını kontrol et (ör. `runModularMediaStreamer()`).
+
+Modüler remux çalışmasının beklenen çıktısı `modular_output.ts` dosyasıdır. H.264/AAC test dosyamızda MPEG-TS stream time base'leri header sonrasında `1/90000` olmuş, toplam 33.589 paket işlenmiştir (13.790 video, 19.799 ses). Farklı test dosyaları farklı paket sayıları üretir. Çıktıyı VLC veya başka bir uyumlu oynatıcıyla açarak kontrol et.
+
+## 5. Sorun giderme — Visual Studio ayarlarını kontrol et
+
+> **Bu bölüm isteğe bağlıdır.** Normal bir klonda bu ayarlar hazır gelir. Derleme veya DLL erişimi başarısızsa, ayarlar silinmişse ya da başka bir projeye FFmpeg ekliyorsan aşağıdaki referansı kullan.
+
+`MediaAnalyzer.sln` dosyasını aç. Projeye sağ tıkla → **Properties**. Configuration: **All Configurations**, Platform: **x64**. Doğru olan mevcut değerleri yeniden değiştirme.
 
 | Bölüm | Ayar | Değer |
 | --- | --- | --- |
@@ -80,22 +110,6 @@ xcopy /D /Y /I "$(SolutionDir)third_party\ffmpeg\bin\*.dll" "$(TargetDir)."
 ```
 
 Bu komut derleme sonrasında FFmpeg DLL'lerini EXE'nin bulunduğu dizine (örneğin `x64\Debug`) kopyalar. Uygulama için sistem PATH'ine FFmpeg eklemek gerekmez. İlk kurulumda **Build → Rebuild Solution** çalıştırarak post-build işlemini tetikle. DLL'lerin paketin `bin` dizininde ve EXE'nin yanında bulunduğunu kontrol et.
-
-## 5. Test videosu ve çalışma dizini
-
-`video.mp4` GitHub'a yüklenmediğinden uygun bir test videosunu ayrıca temin et ve solution ana dizinine yerleştir.
-
-Eski ders dosyalarında bilgisayara özel `C:\Users\...` yolları olabilir. Çalıştırılan fonksiyondaki giriş yolunu kendi bilgisayarına göre değiştir. Taşınabilir kullanım için önerilen değer:
-
-```cpp
-const char* url = "video.mp4";
-```
-
-Bu göreceli yolu kullanıyorsan **Properties → Configuration Properties → Debugging → Working Directory** alanını `$(SolutionDir)` yap veya videoyu mevcut çalışma dizinine koy. Debugging ayarı bilgisayara özel `.vcxproj.user` dosyasında tutulabileceği için yeni PC'de kontrol et. Göreceli çıktı yolları da çalışma dizinine bağlıdır.
-
-Visual Studio'da x64 Debug seç, **Rebuild Solution** yap ve F5 ile çalıştır. `main.cpp` içinde çalıştırmak istediğin ders fonksiyonunun çağrıldığını kontrol et (ör. `runModularMediaStreamer()`).
-
-Modüler remux çalışmasının beklenen çıktısı `modular_output.ts` dosyasıdır. H.264/AAC test dosyamızda MPEG-TS stream time base'leri header sonrasında `1/90000` olmuş, toplam 33.589 paket işlenmiştir (13.790 video, 19.799 ses). Farklı test dosyaları farklı paket sayıları üretir. Çıktıyı VLC veya başka bir uyumlu oynatıcıyla açarak kontrol et.
 
 ## 6. Git ve bilgisayarlar arası çalışma
 
