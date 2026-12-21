@@ -19,7 +19,7 @@ int runMediaRemuxer() {
 	std::cout << "FFmeg Verison: " << version << "\n";
 
 
-	const char* url = "C:\\Users\\omerdogan\\source\\repos\\MediaAnalyzer\\video.mp4";
+	const char* url = "video.mp4";
 
 	AVFormatContext* inputContext = nullptr;
 

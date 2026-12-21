@@ -228,7 +228,7 @@ int main() {
 	
 	AVFormatContext* inputContext = nullptr;
 
-	const char* url = "C:\\Users\\omerdogan\\source\\repos\\MediaAnalyzer\\video.mp4";
+	const char* url = "video.mp4";
 
 	int isFormatOpen = avformat_open_input(&inputContext, url, nullptr, nullptr);
 

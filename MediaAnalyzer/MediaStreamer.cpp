@@ -14,7 +14,7 @@ extern "C" {
 int runMediaStreamer() {
 
 	const char* version = av_version_info();
-	const char* url = "C:\\Users\\omerdogan\\source\\repos\\MediaAnalyzer\\video.mp4";
+	const char* url = "video.mp4";
 	const char* outputUrl = "paced_output.ts";
 	
 

@@ -1,9 +1,11 @@
 #include "ModularMediaStreamer.h"
 #include<iostream>
+#include<climits>
 
 
 extern "C" {
 #include<libavformat/avformat.h>
+#include<libavutil/time.h>
 }
 
 
@@ -14,6 +16,8 @@ int runModularMediaStreamer() {
 	const char* formatname = "mpegts";
 	AVFormatContext* outputContext = nullptr;
 	std::vector<int> streamMapping;
+	int64_t startTýme = 0;
+	int64_t endTýme = 0;
 
 	int isInputOpen = openInput(url, inputContext);
 
@@ -70,10 +74,10 @@ int runModularMediaStreamer() {
 
 	std::cout << "Output IO Open : Success \n";
 
-	for (size_t i=0; i < outputContext->nb_streams; i++) {
+	for (size_t i = 0; i < outputContext->nb_streams; i++) {
 		std::cout << i << ".  Output Stream Time Base : " << outputContext->streams[i]->time_base.num << "/" << outputContext->streams[i]->time_base.den << "\n";
 	}
-	
+
 
 	int isHeaderWrite = avformat_write_header(outputContext, nullptr);
 
@@ -96,7 +100,12 @@ int runModularMediaStreamer() {
 
 	std::cout << "\n Packet Process Begin \n";
 
+	startTýme = av_gettime_relative();
+
 	int isProcessPacket = processPacket(inputContext, outputContext, streamMapping);
+
+	endTýme = av_gettime_relative();
+
 	if (isProcessPacket < 0) {
 		std::cout << "Error While Processing Packets FFmpeg Error Code : " << isProcessPacket << "\n";
 		closeInput(inputContext);
@@ -116,22 +125,33 @@ int runModularMediaStreamer() {
 	std::cout << "Trailer Writed Success \n";
 
 
+
+	std::cout << "Start : " << startTýme << "\n";
+	std::cout << "End : " << endTýme << "\n";
+	std::cout << "Diff : " << endTýme - startTýme << "\n";
+
+
+
+	std::cout << "Media Duration : " << static_cast<double>(inputContext->duration) / AV_TIME_BASE << "\n";
+	std::cout << "Processing time : " << static_cast<double>(endTýme - startTýme) / AV_TIME_BASE << "\n";
+	std::cout << "Processing Speed : " << static_cast<double>(inputContext->duration) / static_cast<double>(endTýme - startTýme) << "\n";
+
 	closeInput(inputContext);
 	closeOutput(outputContext);
-	return 0; 
+	return 0;
 }
 
 
-int openInput(const char* url, AVFormatContext*& inputContext) { 
+int openInput(const char* url, AVFormatContext*& inputContext) {
 
 
 	int isFormatOpen = avformat_open_input(&inputContext, url, nullptr, nullptr);
-	 
+
 	if (isFormatOpen < 0) {
 		std::cout << "Format open Failed \n";
 		return isFormatOpen;
 	}
-	
+
 	int isStreamInfo = avformat_find_stream_info(inputContext, nullptr);
 
 	if (isStreamInfo < 0) {
@@ -161,7 +181,7 @@ int createOutput(const char* url, const char* formatName, AVFormatContext*& outp
 
 
 
-int createOutputStreams(AVFormatContext* inputContext, AVFormatContext* outputContext, std::vector<int>& streamMapping){
+int createOutputStreams(AVFormatContext* inputContext, AVFormatContext* outputContext, std::vector<int>& streamMapping) {
 
 	if (inputContext->nb_streams == 0) {
 		return AVERROR_STREAM_NOT_FOUND;
@@ -178,14 +198,14 @@ int createOutputStreams(AVFormatContext* inputContext, AVFormatContext* outputCo
 			continue;
 		}
 
-		AVStream* oStream = avformat_new_stream(outputContext,nullptr);
+		AVStream* oStream = avformat_new_stream(outputContext, nullptr);
 
 
 		if (oStream == nullptr) {
 			return AVERROR(ENOMEM);
 		}
 
-		int isCopyOk = avcodec_parameters_copy(oStream->codecpar,inputContext->streams[i]->codecpar);
+		int isCopyOk = avcodec_parameters_copy(oStream->codecpar, inputContext->streams[i]->codecpar);
 
 		if (isCopyOk < 0) {
 			return isCopyOk;
@@ -218,7 +238,7 @@ int openOutputIO(const char* url, AVFormatContext* outputContext) {
 	}
 
 	int isOutIO = avio_open(&outputContext->pb, url, AVIO_FLAG_WRITE);
-		
+
 	if (isOutIO < 0) {
 		return isOutIO;
 	}
@@ -244,13 +264,17 @@ int processPacket(AVFormatContext* inputContext, AVFormatContext* outputContext,
 	unsigned int readedPacketCount = 0;
 	unsigned int videoPacketCount = 0;
 	unsigned int audioPacketCount = 0;
+	int64_t firstDtsUs = 0;
+	bool firstDtsFound = false;
+	int64_t pacingStartus = 0;
+
 
 	while (true) {
 		int isFrameRead = av_read_frame(inputContext, packet);
 		if (isFrameRead == AVERROR_EOF) {
 			break;
 		}
-		else if(isFrameRead == AVERROR(EAGAIN)) {
+		else if (isFrameRead == AVERROR(EAGAIN)) {
 			continue;
 		}
 		else if (isFrameRead < 0) {
@@ -274,8 +298,65 @@ int processPacket(AVFormatContext* inputContext, AVFormatContext* outputContext,
 		}
 
 
+
+
+
+
 		AVStream* inputStream = inputContext->streams[inputIndex];
 		AVStream* outStream = outputContext->streams[isStreamMapNOk];
+
+		// pacing
+
+		if (packet->dts != AV_NOPTS_VALUE) {
+
+			int64_t dtsus = av_rescale_q(packet->dts,inputStream->time_base,AV_TIME_BASE_Q);
+			
+
+			if (firstDtsFound == false) {
+
+					firstDtsUs = dtsus;
+					pacingStartus = av_gettime_relative();
+					firstDtsFound = true;
+			}
+
+
+
+
+			int64_t targetTýme = dtsus - firstDtsUs;
+			
+			int64_t elapedUs = av_gettime_relative() - pacingStartus;
+			int64_t  waitUs = targetTýme - elapedUs;
+			
+			
+			if (waitUs > 0 && waitUs <= UINT_MAX) {
+				int isWaitOk = av_usleep(static_cast<unsigned int>(waitUs));
+
+				if (isWaitOk < 0) {
+					av_packet_free(&packet);
+
+					return isWaitOk;
+				}
+			}
+			else {
+				av_packet_free(&packet);
+				return -1;
+			}
+
+			
+
+			if (readedPacketCount <= 10) {
+				std::cout << "-------------------------------------------------------------------- \n";
+				std::cout << "First DTS :" << firstDtsUs << "\n";
+				std::cout << "Original DTS :" << packet->dts  << "\n";
+				std::cout << "Seconds DTS :" << static_cast<double>(dtsus) / AV_TIME_BASE << "\n";
+				std::cout << "Target Time :" << targetTýme << "\n";
+				std::cout << "Elapsed Time :" << elapedUs << "\n";
+				std::cout << "Wait time :" << waitUs << "\n";
+				std::cout << "--------------------------------------------------------------------\n";
+			}
+			
+		}
+
 
 
 		av_packet_rescale_ts(packet, inputStream->time_base, outStream->time_base);
@@ -299,7 +380,7 @@ int processPacket(AVFormatContext* inputContext, AVFormatContext* outputContext,
 		}
 
 
-		
+
 	}
 
 	av_packet_free(&packet);
@@ -332,8 +413,8 @@ void closeOutput(AVFormatContext*& outputContext) {
 
 	}
 
-	
-	
+
+
 }
 
 
@@ -346,8 +427,7 @@ void closeInput(AVFormatContext*& inputContext) {
 
 	if (inputContext != nullptr) {
 		avformat_close_input(&inputContext);
-		
-	}
-	
-}
 
+	}
+
+}
