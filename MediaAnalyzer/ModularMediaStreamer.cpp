@@ -252,6 +252,9 @@ int openOutputIO(const char* url, AVFormatContext* outputContext) {
 
 
 
+
+
+
 int processPacket(AVFormatContext* inputContext, AVFormatContext* outputContext, const std::vector<int>& streamMapping) {
 
 	AVPacket* packet = av_packet_alloc();
@@ -264,9 +267,7 @@ int processPacket(AVFormatContext* inputContext, AVFormatContext* outputContext,
 	unsigned int readedPacketCount = 0;
 	unsigned int videoPacketCount = 0;
 	unsigned int audioPacketCount = 0;
-	int64_t firstDtsUs = 0;
-	bool firstDtsFound = false;
-	int64_t pacingStartus = 0;
+	PacingState state{};
 
 
 	while (true) {
@@ -307,56 +308,64 @@ int processPacket(AVFormatContext* inputContext, AVFormatContext* outputContext,
 
 		// pacing
 
-		if (packet->dts != AV_NOPTS_VALUE) {
+		//if (packet->dts != AV_NOPTS_VALUE) {
 
-			int64_t dtsus = av_rescale_q(packet->dts,inputStream->time_base,AV_TIME_BASE_Q);
-			
+		//	int64_t dtsus = av_rescale_q(packet->dts,inputStream->time_base,AV_TIME_BASE_Q);
+		//	
 
-			if (firstDtsFound == false) {
+		//	if (firstDtsFound == false) {
 
-					firstDtsUs = dtsus;
-					pacingStartus = av_gettime_relative();
-					firstDtsFound = true;
-			}
-
-
+		//			firstDtsUs = dtsus;
+		//			pacingStartus = av_gettime_relative();
+		//			firstDtsFound = true;
+		//	}
 
 
-			int64_t targetTýme = dtsus - firstDtsUs;
-			
-			int64_t elapedUs = av_gettime_relative() - pacingStartus;
-			int64_t  waitUs = targetTýme - elapedUs;
-			
-			
-			if (waitUs > 0 && waitUs <= UINT_MAX) {
-				int isWaitOk = av_usleep(static_cast<unsigned int>(waitUs));
 
-				if (isWaitOk < 0) {
-					av_packet_free(&packet);
 
-					return isWaitOk;
-				}
-			}
-			else {
-				av_packet_free(&packet);
-				return -1;
-			}
+		//	int64_t targetTýme = dtsus - firstDtsUs;
+		//	
+		//	int64_t elapedUs = av_gettime_relative() - pacingStartus;
+		//	int64_t  waitUs = targetTýme - elapedUs;
+		//	
+		//	
+		//	if (waitUs > 0 && waitUs <= UINT_MAX) {
+		//		int isWaitOk = av_usleep(static_cast<unsigned int>(waitUs));
 
-			
+		//		if (isWaitOk < 0) {
+		//			av_packet_free(&packet);
 
-			if (readedPacketCount <= 10) {
-				std::cout << "-------------------------------------------------------------------- \n";
-				std::cout << "First DTS :" << firstDtsUs << "\n";
-				std::cout << "Original DTS :" << packet->dts  << "\n";
-				std::cout << "Seconds DTS :" << static_cast<double>(dtsus) / AV_TIME_BASE << "\n";
-				std::cout << "Target Time :" << targetTýme << "\n";
-				std::cout << "Elapsed Time :" << elapedUs << "\n";
-				std::cout << "Wait time :" << waitUs << "\n";
-				std::cout << "--------------------------------------------------------------------\n";
-			}
-			
+		//			return isWaitOk;
+		//		}
+		//	}
+		//	else {
+		//		av_packet_free(&packet);
+		//		return -1;
+		//	}
+
+		//	
+
+		//	if (readedPacketCount <= 10) {
+		//		std::cout << "-------------------------------------------------------------------- \n";
+		//		std::cout << "First DTS :" << firstDtsUs << "\n";
+		//		std::cout << "Original DTS :" << packet->dts  << "\n";
+		//		std::cout << "Seconds DTS :" << static_cast<double>(dtsus) / AV_TIME_BASE << "\n";
+		//		std::cout << "Target Time :" << targetTýme << "\n";
+		//		std::cout << "Elapsed Time :" << elapedUs << "\n";
+		//		std::cout << "Wait time :" << waitUs << "\n";
+		//		std::cout << "--------------------------------------------------------------------\n";
+		//	}
+		//	
+		//}
+
+		
+		int isPace = pacePacket(packet, inputStream->time_base, state);
+
+		if (isPace < 0) {
+			av_packet_free(&packet);
+
+			return isPace;
 		}
-
 
 
 		av_packet_rescale_ts(packet, inputStream->time_base, outStream->time_base);
@@ -390,6 +399,46 @@ int processPacket(AVFormatContext* inputContext, AVFormatContext* outputContext,
 	std::cout << "Audio Packets : " << audioPacketCount << "\n";
 	return 0;
 }
+
+
+int pacePacket(const AVPacket* packet, AVRational intputTimeBase, PacingState& state) {
+	
+
+
+	if (packet->dts == AV_NOPTS_VALUE) {
+		return 0;
+	}
+	int64_t dtsUs = av_rescale_q(packet->dts, intputTimeBase, AV_TIME_BASE_Q);
+	if (!state.firstDtsFound) {
+		state.firstDtsUs = dtsUs;
+		state.pacingStartUs = av_gettime_relative();
+		state.firstDtsFound = true;
+	}
+
+	int64_t targetTime = dtsUs - state.firstDtsUs;
+	int64_t elapsdTime = av_gettime_relative() - state.pacingStartUs;
+	int64_t waitUs = targetTime - elapsdTime;
+
+
+	if (waitUs <= 0 ) {
+		
+		return 0;
+	}
+	if (waitUs >= UINT_MAX) {
+		return AVERROR(ERANGE);;
+	}
+
+
+	int isWait = av_usleep(static_cast<unsigned int>(waitUs));
+
+	if (isWait < 0) {
+		return isWait;
+	}
+	return 0;
+
+}
+
+
 
 
 void closeOutput(AVFormatContext*& outputContext) {

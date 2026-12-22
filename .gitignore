@@ -27,9 +27,11 @@ ipch/
 
 # Test media files
 video.mp4
+video2.mp4
 output.ts
 paced_output.ts
 modular_output.ts
+modular_output2.ts
 
 # FFmpeg dependencies
 third_party/ffmpeg/

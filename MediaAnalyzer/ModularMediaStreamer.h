@@ -14,3 +14,10 @@ int openOutputIO(const char* url, AVFormatContext* outputContext);
 int processPacket(AVFormatContext* inputContext, AVFormatContext* outputContext, const std::vector<int>& streamMapping);
 
 
+struct PacingState {
+	int64_t firstDtsUs = 0;
+	int64_t pacingStartUs = 0;
+	bool firstDtsFound = false;
+};
+
+int pacePacket(const AVPacket* packet, AVRational intputTimeBase, PacingState& state);
