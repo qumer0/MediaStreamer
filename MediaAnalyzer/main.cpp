@@ -2,6 +2,7 @@
 #include "MediaRemuxer.h"
 #include "MediaStreamer.h"
 #include "ModularMediaStreamer.h"
+#include "HlsMediaStreamer.h"
 
 
 
@@ -14,4 +15,6 @@ int main() {
 	// runMediaRemuxer();
 	// runMediaStreamer();
 	runModularMediaStreamer();
+
+	
 }

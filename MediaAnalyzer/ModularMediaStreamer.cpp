@@ -1,4 +1,5 @@
 #include "ModularMediaStreamer.h"
+#include "HlsMediaStreamer.h"
 #include<iostream>
 #include<climits>
 
@@ -10,7 +11,8 @@ extern "C" {
 
 
 int runModularMediaStreamer() {
-	const char* url = "video.mp4";
+	std::string urlStr = readInput();
+	const char* url = urlStr.c_str();
 	AVFormatContext* inputContext = nullptr;
 	// const char* outputURL = "modular_output.ts";
 	const char* outputURL = "udp://10.21.10.191:5000?pkt_size=1316";   // standart 1500Mtu da udp ipv4 balýðý 20 byte udp baþlýðý 8 byte 1472 byte kalýyor geriye, muzer paket boyutlarý 188byte , kalan 1472 byte içerisine 7 adet muxer 188 byte sýðýyor, 8. 1504 byte yapýyor ve son muxer paketi yarým gidiyor bu da senkron sýkýntýlarý ve çözümleme hatalarýna sebep oluyor. Oyüzden boyut belirtmek zorundayýz.

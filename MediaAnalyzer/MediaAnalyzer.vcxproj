@@ -135,6 +135,7 @@
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="HlsMediaStreamer.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="MediaAnalyzer.cpp" />
     <ClCompile Include="MediaStreamer.cpp" />
@@ -155,6 +156,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="HlsMediaStreamer.h" />
     <ClInclude Include="MediaAnalyzer.h" />
     <ClInclude Include="MediaRemuxer.h" />
     <ClInclude Include="MediaStreamer.h" />

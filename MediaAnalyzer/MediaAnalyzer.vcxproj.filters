@@ -48,6 +48,9 @@
     <ClCompile Include="ModularMediaStreamer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="HlsMediaStreamer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="MediaAnalyzer.h">
@@ -60,6 +63,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ModularMediaStreamer.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="HlsMediaStreamer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
