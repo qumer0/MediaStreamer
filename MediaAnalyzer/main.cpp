@@ -14,7 +14,7 @@ int main() {
 	// runMediaAnalyzer();
 	// runMediaRemuxer();
 	// runMediaStreamer();
-	runModularMediaStreamer();
+	//runModularMediaStreamer();
 
-	
+	runHslMediaStreamer();
 }

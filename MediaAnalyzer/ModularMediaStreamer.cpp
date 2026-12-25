@@ -168,6 +168,10 @@ int openInput(const char* url, AVFormatContext*& inputContext) {
 }
 
 
+
+
+
+
 int createOutput(const char* url, const char* formatName, AVFormatContext*& outputContext) {
 
 	int isOutputAlloc = avformat_alloc_output_context2(&outputContext, nullptr, formatName, url);
